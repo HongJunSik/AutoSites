@@ -247,7 +247,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const custMemo = String(row[memoIdx] || '').trim();
             
             // 규칙 1-2: 고객메모에 '일본팀', '대만팀', '해외' 등이 들어가면 제외(삭제)
-            if (custMemo.includes('일본') || custMemo.includes('대만') /*|| custMemo.includes('해외')*/) {
+            if (custMemo.includes('일본') || custMemo.includes('대만') || custMemo.includes('해외')) {
                 exclusions.push({
                     type: 'foreign',
                     customerNumber: custNum,
@@ -331,12 +331,14 @@ document.addEventListener('DOMContentLoaded', () => {
             // 규칙 2, 10: 예약날짜, 예약시간 포맷 변환
             const formattedDate = formatDate(rawDate);
             const formattedTime = formatTime(r[colIdx['예약시간']] || '');
+            const visitPurpose = r[colIdx['진료실']] || '';
+            const specialNote = String(visitPurpose).includes('상담') ? '상담' : '';
 
             return {
                 reservationDate: formattedDate,                   // 1: 예약 날짜 (규칙 2)
                 registrant: '홍준식',                              // 2: 확인자 (규칙 3 - '홍준식' 고정)
                 customerName: r[colIdx['고객명']] || '',           // 3: 이름 (규칙 4 - 고객명)
-                visitPurpose: r[colIdx['진료실']] || '',           // 4: 내원 목적 (규칙 5 - 진료실)
+                visitPurpose: visitPurpose,                        // 4: 내원 목적 (규칙 5 - 진료실)
                 marketingPath: r[colIdx['고객메모']] || '',          // 5: 내원경로 (규칙 6 - 고객메모)
                 doctor: r[colIdx['예약상태']] || '',               // 6: 담당의사 (규칙 7 - 예약상태)
                 coordinator: '',                                   // 7: 상담실장 (규칙 8 - 비워둠)
@@ -344,9 +346,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 gender: gender,                                    // 9: 성별 (규칙 10)
                 age: age,                                          // 10: 나이 (규칙 10)
                 reservationTime: formattedTime,                    // 11: 예약시간 (규칙 10)
-                // 12~20: 내원시간 ~ 상담내용 (규칙 11 - 비워둠)
+                // 12~19: 내원시간 ~ 15분대기사유 (규칙 11 - 비워둠)
+                specialNote: specialNote,                          // 20: 특이사항 ('내원 목적'에 '상담' 포함 시 '상담')
                 memo: memo,                                        // 21: 전달사항 (규칙 12 - 예약메모)
-                customerMemo: otherMemo                            // 22: 특이사항 (기타메모 매핑)
+                // 22: 상담내용 (비워둠)
+                customerMemo: otherMemo                            // 기타메모
             };
         });
 
@@ -408,7 +412,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const cols = [
             "예약 날짜", "확인자", "이름", "내원 목적", "내원경로", "담당의사", "상담실장", "초/재진", 
             "성별", "나이", "예약시간", "내원시간", "상담시작", "상담종료", "입실시간", "퇴원시간", 
-            "상담대기", "시술대기", "15분대기사유", "상담내용", "전달사항", "특이사항", "과세", "비과세", 
+            "상담대기", "시술대기", "15분대기사유", "특이사항", "전달사항", "상담내용", "과세", "비과세", 
             "누적매출", "평균일매출", "목표 일매출", "예상매출액", "주차별"
         ];
 
@@ -438,10 +442,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 item.gender,               // 9: 성별
                 item.age,                  // 10: 나이
                 item.reservationTime,      // 11: 예약시간
-                // 12~20: 내원시간 ~ 상담내용 (비워둠)
-                "", "", "", "", "", "", "", "", "", 
+                // 12~19: 내원시간 ~ 15분대기사유 (비워둠)
+                "", "", "", "", "", "", "", "", 
+                item.specialNote,          // 20: 특이사항 ('내원 목적'에 '상담' 포함 시 '상담')
                 item.memo,                 // 21: 전달사항 (예약메모)
-                "",                        // 22: 특이사항 (비워둠)
+                "",                        // 22: 상담내용 (비워둠)
                 "",                        // 23: 과세 (비워둠)
                 "",                        // 24: 비과세 (비워둠)
                 // 25~29: 누적매출 ~ 주차별 (비워둠)
@@ -582,10 +587,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 item.gender,               // 9: 성별
                 item.age,                  // 10: 나이
                 item.reservationTime,      // 11: 예약시간
-                // 12~20: 내원시간 ~ 상담내용 (비워둠)
-                "", "", "", "", "", "", "", "", "", 
+                // 12~19: 내원시간 ~ 15분대기사유 (비워둠)
+                "", "", "", "", "", "", "", "", 
+                item.specialNote,          // 20: 특이사항 ('내원 목적'에 '상담' 포함 시 '상담')
                 item.memo,                 // 21: 전달사항 (예약메모)
-                "",                        // 22: 특이사항 (비워둠)
+                "",                        // 22: 상담내용 (비워둠)
                 "",                        // 23: 과세 (비워둠)
                 "",                        // 24: 비과세 (비워둠)
                 // 25~29: 누적매출 ~ 주차별 (비워둠)
@@ -617,7 +623,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const headers = [
             "예약 날짜", "확인자", "이름", "내원 목적", "내원경로", "담당의사", "상담실장", "초/재진", 
             "성별", "나이", "예약시간", "내원시간", "상담시작", "상담종료", "입실시간", "퇴원시간", 
-            "상담대기", "시술대기", "15분대기사유", "상담내용", "전달사항", "특이사항", "과세", "비과세", 
+            "상담대기", "시술대기", "15분대기사유", "특이사항", "전달사항", "상담내용", "과세", "비과세", 
             "누적매출", "평균일매출", "목표 일매출", "예상매출액", "주차별"
         ];
         
@@ -633,7 +639,8 @@ document.addEventListener('DOMContentLoaded', () => {
             item.gender,
             item.age,
             item.reservationTime,
-            "", "", "", "", "", "", "", "", "", // 12~20
+            "", "", "", "", "", "", "", "", // 12~19
+            item.specialNote,
             item.memo,
             "",
             "",
